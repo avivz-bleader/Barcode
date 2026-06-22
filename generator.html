@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLeader - מחולל כרטיס ביקור דיגיטלי</title>
+<style>
+  /* BLeader brand colors */
+  :root {
+    --brand-blue: #3B82F6;
+    --brand-purple: #8B5CF6;
+    --brand-pink: #EC4899;
+    --brand-gradient: linear-gradient(90deg, #3B82F6 0%, #8B5CF6 50%, #EC4899 100%);
+    --bg: #FAFAF9;
+    --surface: #FFFFFF;
+    --text: #1F2937;
+    --text-muted: #6B7280;
+    --border: #E5E7EB;
+    --border-focus: #8B5CF6;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Heebo", "Assistant", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 0;
+    line-height: 1.5;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 20px 40px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header img { width: 48px; height: 48px; border-radius: 8px; }
+  .header h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    background: var(--brand-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .header p { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); }
+
+  /* Layout */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 28px;
+    align-items: start;
+  }
+  @media (max-width: 768px) {
+    .grid { grid-template-columns: 1fr; }
+    .preview-col { order: -1; }
+  }
+
+  /* Form */
+  .form-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+  }
+  .form-section h2 {
+    margin: 0 0 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 480px) {
+    .form-row { grid-template-columns: 1fr; }
+  }
+  .form-field { margin-bottom: 12px; }
+  .form-field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .form-field input,
+  .form-field select {
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .form-field input:focus,
+  .form-field select:focus {
+    outline: none;
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+  }
+  .form-field input[dir="ltr"] { text-align: left; }
+
+  .style-controls {
+    background: #F3F4F6;
+    border-radius: var(--radius);
+    padding: 12px;
+    margin-top: 8px;
+  }
+  .style-controls .checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+
+  /* Preview */
+  .preview-col {
+    position: sticky;
+    top: 20px;
+  }
+  .preview-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    text-align: center;
+  }
+  .qr-wrapper {
+    background: white;
+    border-radius: var(--radius);
+    padding: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 280px;
+    min-width: 280px;
+    max-width: 100%;
+    margin-bottom: 16px;
+  }
+  .qr-wrapper canvas, .qr-wrapper svg {
+    max-width: 100%;
+    height: auto;
+  }
+  .qr-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  /* Buttons */
+  .btn {
+    width: 100%;
+    height: 40px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .btn:hover { background: #F9FAFB; border-color: #D1D5DB; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary {
+    background: var(--brand-gradient);
+    border: none;
+    color: white;
+  }
+  .btn-primary:hover { opacity: 0.92; background: var(--brand-gradient); }
+  .btn svg { width: 16px; height: 16px; }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .btn-row .btn { margin-bottom: 0; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: #1F2937;
+    color: white;
+    padding: 10px 18px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    transition: transform 0.25s;
+    z-index: 1000;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Footer note */
+  .note {
+    margin-top: 16px;
+    padding: 12px;
+    background: #FEF3C7;
+    border-radius: var(--radius);
+    font-size: 12px;
+    color: #78350F;
+    line-height: 1.5;
+  }
+
+  /* Mode tabs */
+  .mode-tabs {
+    display: flex;
+    gap: 4px;
+    background: #F3F4F6;
+    padding: 4px;
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+  }
+  .mode-tab {
+    flex: 1;
+    padding: 10px 12px;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-tab:hover { color: var(--text); }
+  .mode-tab.active {
+    background: white;
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  /* WhatsApp config section */
+  .wa-section {
+    margin-top: 16px;
+    padding: 14px;
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    border-radius: var(--radius);
+  }
+  .wa-section h3 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #065F46;
+  }
+  textarea {
+    width: 100%;
+    min-height: 70px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text);
+    resize: vertical;
+    line-height: 1.5;
+    box-sizing: border-box;
+  }
+  textarea:focus {
+    outline: none;
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+  }
+
+  /* QR label */
+  .qr-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  .preview-card + .preview-card {
+    margin-top: 12px;
+  }
+
+  .hidden { display: none !important; }
+
+  .footer {
+    margin-top: 32px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header with BLeader branding -->
+  <div class="header">
+    <img id="brandLogo" alt="BLeader" />
+    <div>
+      <h1>מחולל ברקודים דיגיטליים</h1>
+      <p>מלאו את הפרטים ובחרו את סוג הברקוד. ניתן ליצור כרטיס ביקור דיגיטלי, ברקוד WhatsApp להתקשרות מיידית, או שניהם להדפסה על אותו כרטיס.</p>
+    </div>
+  </div>
+
+  <!-- Mode tabs -->
+  <div class="mode-tabs">
+    <button type="button" class="mode-tab active" data-mode="vcard">📇 כרטיס ביקור</button>
+    <button type="button" class="mode-tab" data-mode="whatsapp">💬 WhatsApp</button>
+    <button type="button" class="mode-tab" data-mode="both">⚡ שניהם</button>
+  </div>
+
+  <div class="grid">
+
+    <!-- Form column -->
+    <div>
+      <div class="form-section">
+        <h2>פרטים אישיים</h2>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label>שם פרטי</label>
+            <input type="text" id="firstName" placeholder="אביב" />
+          </div>
+          <div class="form-field">
+            <label>שם משפחה</label>
+            <input type="text" id="lastName" placeholder="" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label>חברה</label>
+            <input type="text" id="org" value="BLeader" />
+          </div>
+          <div class="form-field">
+            <label>תפקיד</label>
+            <input type="text" id="title" placeholder="Data Engineer" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label>טלפון</label>
+            <input type="tel" id="phone" value="+972" dir="ltr" />
+          </div>
+          <div class="form-field">
+            <label>אימייל</label>
+            <input type="email" id="email" placeholder="name@bileader.co.il" dir="ltr" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>אתר</label>
+          <input type="url" id="url" value="https://bileader.co.il" dir="ltr" />
+        </div>
+
+        <div class="form-field">
+          <label>לינקדאין (אופציונלי)</label>
+          <input type="url" id="linkedin" placeholder="https://linkedin.com/in/..." dir="ltr" />
+        </div>
+
+        <div class="form-field">
+          <label>כתובת (אופציונלי)</label>
+          <input type="text" id="address" placeholder="" />
+        </div>
+
+        <div class="form-field">
+          <label>סלוגן / הערה (אופציונלי)</label>
+          <input type="text" id="note" placeholder="" />
+        </div>
+
+        <div class="style-controls">
+          <div class="form-field" style="margin-bottom: 0;">
+            <label>סגנון עיצוב</label>
+            <select id="dotStyle">
+              <option value="safe">בטוח (מומלץ - שחור-לבן ריבועי)</option>
+              <option value="rounded">סגול ממותג - נקודות מעוגלות ⚠️</option>
+              <option value="dots">סגול ממותג - עיגולים ⚠️</option>
+              <option value="classy-rounded">סגול ממותג - קלאסי ⚠️</option>
+            </select>
+          </div>
+          <label class="checkbox">
+            <input type="checkbox" id="useLogo" checked />
+            <span>הצג לוגו BLeader במרכז הברקוד</span>
+          </label>
+        </div>
+
+        <div class="note">
+          💡 <strong>חשוב:</strong> לפני שמדפיסים או משתפים, צלמו עם המצלמה של הטלפון ובדקו שעולה ההתראה "הוסף איש קשר". סגנונות עם ⚠️ עלולים לא להיקרא בכל המכשירים - בדקו במספר טלפונים לפני שמדפיסים בכמויות. הסגנון "בטוח" מובטח עובד בכל מצלמה.
+        </div>
+
+        <!-- WhatsApp config (shown in WhatsApp/Both modes) -->
+        <div id="whatsapp-section" class="wa-section hidden">
+          <h3>💬 הגדרות WhatsApp</h3>
+          <div class="form-field" style="margin-bottom: 0;">
+            <label>הודעה מוכנה מראש</label>
+            <textarea id="waMessage">היי, אני {firstName} מ-{org}, אשמח להכיר ולקבוע פגישה</textarea>
+          </div>
+          <p style="font-size: 11px; color: #047857; margin: 10px 0 0; line-height: 1.6;">
+            <strong>משתנים זמינים</strong> - הקלידו את אלה והם יוחלפו אוטומטית בערכים מהטופס:<br>
+            <code style="background: white; padding: 1px 5px; border-radius: 3px;">{firstName}</code>
+            <code style="background: white; padding: 1px 5px; border-radius: 3px;">{lastName}</code>
+            <code style="background: white; padding: 1px 5px; border-radius: 3px;">{fullName}</code>
+            <code style="background: white; padding: 1px 5px; border-radius: 3px;">{org}</code>
+            <code style="background: white; padding: 1px 5px; border-radius: 3px;">{title}</code>
+            <code style="background: white; padding: 1px 5px; border-radius: 3px;">{phone}</code>
+            <code style="background: white; padding: 1px 5px; border-radius: 3px;">{email}</code>
+          </p>
+          <p style="font-size: 11px; color: #047857; margin: 8px 0 0; line-height: 1.5;">
+            מספרים ישראליים בפורמט <code>052...</code> או <code>+972...</code> מותרים - המערכת תמיר אוטומטית לפורמט שמקובל ב-WhatsApp.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Preview column -->
+    <div class="preview-col">
+
+      <!-- vCard QR preview -->
+      <div id="preview-vcard" class="preview-card">
+        <div class="qr-label">📇 כרטיס ביקור</div>
+        <div id="qrcode-vcard" class="qr-wrapper">
+          <span style="color: var(--text-muted); font-size: 12px;">טוען...</span>
+        </div>
+        <div class="qr-hint">סריקה ← הוספת איש קשר</div>
+
+        <button class="btn btn-primary" id="downloadVcardPng">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          הורד PNG
+        </button>
+        <div class="btn-row">
+          <button class="btn" id="downloadVcardSvg">SVG</button>
+          <button class="btn" id="downloadVcf">.vcf</button>
+        </div>
+      </div>
+
+      <!-- WhatsApp QR preview -->
+      <div id="preview-whatsapp" class="preview-card hidden">
+        <div class="qr-label">💬 WhatsApp</div>
+        <div id="qrcode-whatsapp" class="qr-wrapper">
+          <span style="color: var(--text-muted); font-size: 12px;">טוען...</span>
+        </div>
+        <div class="qr-hint">סריקה ← פתיחת WhatsApp אליך</div>
+
+        <button class="btn btn-primary" id="downloadWaPng">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          הורד PNG
+        </button>
+        <button class="btn" id="downloadWaSvg">SVG</button>
+      </div>
+
+      <!-- Save/Load buttons (always visible) -->
+      <div class="preview-card" style="background: transparent; border: none; padding: 0; margin-top: 12px;">
+        <div class="btn-row">
+          <button class="btn" id="saveProfile">שמור פרטים</button>
+          <button class="btn" id="loadProfile">טען פרטים</button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="footer">
+    BLeader © כל הזכויות שמורות · <a href="https://bileader.co.il" style="color: var(--brand-purple); text-decoration: none;">bileader.co.il</a>
+  </div>
+
+</div>
+
+<div id="toast" class="toast">נשמר</div>
+
+<!-- QR Code Styling library -->
+<script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
+
+<script>
+(function() {
+  // BLeader logo embedded as base64
+  const LOGO_B64 = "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";
+  const LOGO_URI = "data:image/png;base64," + LOGO_B64;
+  document.getElementById('brandLogo').src = LOGO_URI;
+
+  const fields = ['firstName', 'lastName', 'org', 'title', 'phone', 'email', 'url', 'linkedin', 'address', 'note', 'waMessage'];
+  const qrVcardContainer = document.getElementById('qrcode-vcard');
+  const qrWaContainer = document.getElementById('qrcode-whatsapp');
+  let qrCodeVcard = null;
+  let qrCodeWhatsapp = null;
+  let currentMode = 'vcard'; // 'vcard' | 'whatsapp' | 'both'
+  const STORAGE_KEY = 'bleader_vcard_profile';
+
+  // Escape special chars per vCard spec
+  function escapeVCard(s) {
+    if (!s) return '';
+    return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  }
+
+  // Build vCard 3.0 string from form fields
+  function buildVCard() {
+    const v = {};
+    fields.forEach(function(f) { v[f] = document.getElementById(f).value.trim(); });
+
+    const lines = ['BEGIN:VCARD', 'VERSION:3.0'];
+    const fullName = [v.firstName, v.lastName].filter(Boolean).join(' ');
+    if (fullName) {
+      lines.push('FN:' + escapeVCard(fullName));
+      lines.push('N:' + escapeVCard(v.lastName) + ';' + escapeVCard(v.firstName) + ';;;');
+    }
+    if (v.org) lines.push('ORG:' + escapeVCard(v.org));
+    if (v.title) lines.push('TITLE:' + escapeVCard(v.title));
+    if (v.phone) lines.push('TEL;TYPE=CELL:' + v.phone);
+    if (v.email) lines.push('EMAIL:' + v.email);
+    if (v.url) lines.push('URL:' + v.url);
+    if (v.linkedin) lines.push('URL;TYPE=LinkedIn:' + v.linkedin);
+    if (v.address) lines.push('ADR;TYPE=WORK:;;' + escapeVCard(v.address) + ';;;;');
+    if (v.note) lines.push('NOTE:' + escapeVCard(v.note));
+    lines.push('END:VCARD');
+    return lines.join('\n');
+  }
+
+  // Substitute {variable} placeholders with form field values
+  function expandVariables(text) {
+    const v = {};
+    ['firstName', 'lastName', 'phone', 'email', 'org', 'title'].forEach(function(f) {
+      v[f] = document.getElementById(f).value.trim();
+    });
+    v.fullName = [v.firstName, v.lastName].filter(Boolean).join(' ');
+    return text
+      .replace(/\{firstName\}/g, v.firstName)
+      .replace(/\{lastName\}/g, v.lastName)
+      .replace(/\{fullName\}/g, v.fullName)
+      .replace(/\{phone\}/g, v.phone)
+      .replace(/\{email\}/g, v.email)
+      .replace(/\{org\}/g, v.org)
+      .replace(/\{title\}/g, v.title);
+  }
+
+  // Build wa.me URL — converts phone to international format, expands variables
+  function buildWhatsAppURL() {
+    const phoneRaw = document.getElementById('phone').value.trim();
+    let phoneDigits = phoneRaw.replace(/\D/g, '');
+    // Auto-convert Israeli local format (0523656260) to international (972523656260)
+    if (phoneDigits.startsWith('0') && phoneDigits.length >= 9 && phoneDigits.length <= 10) {
+      phoneDigits = '972' + phoneDigits.substring(1);
+    }
+    const message = expandVariables(document.getElementById('waMessage').value.trim());
+    if (!phoneDigits) return 'https://wa.me/';
+    let url = 'https://wa.me/' + phoneDigits;
+    if (message) url += '?text=' + encodeURIComponent(message);
+    return url;
+  }
+
+  // Shared base config (style, logo, size, ECC)
+  function baseConfig() {
+    const useLogo = document.getElementById('useLogo').checked;
+    const style = document.getElementById('dotStyle').value;
+    const isSafe = style === 'safe';
+
+    const config = {
+      width: 420,
+      height: 420,
+      type: 'canvas',
+      image: useLogo ? LOGO_URI : undefined,
+      qrOptions: { errorCorrectionLevel: 'H' },
+      imageOptions: { margin: 6, imageSize: 0.28, hideBackgroundDots: true, crossOrigin: 'anonymous' },
+      backgroundOptions: { color: '#ffffff' }
+    };
+
+    if (isSafe) {
+      config.dotsOptions = { type: 'square', color: '#1F2937' };
+      config.cornersSquareOptions = { type: 'square', color: '#1F2937' };
+      config.cornersDotOptions = { type: 'square', color: '#1F2937' };
+    } else {
+      config.dotsOptions = { type: style, color: '#5B21B6' };
+      config.cornersSquareOptions = { type: 'square', color: '#5B21B6' };
+      config.cornersDotOptions = { type: 'square', color: '#5B21B6' };
+    }
+    return config;
+  }
+
+  function buildVcardConfig() {
+    const cfg = baseConfig();
+    // Fix UTF-8 encoding for Hebrew chars in vCard text
+    cfg.data = unescape(encodeURIComponent(buildVCard()));
+    return cfg;
+  }
+
+  function buildWhatsAppConfig() {
+    const cfg = baseConfig();
+    // wa.me URL is ASCII-only (message is URL-encoded) — pass as-is
+    cfg.data = buildWhatsAppURL();
+    // Optional: use WhatsApp green for styled mode instead of purple
+    const style = document.getElementById('dotStyle').value;
+    if (style !== 'safe') {
+      cfg.dotsOptions.color = '#128C7E';
+      cfg.cornersSquareOptions.color = '#128C7E';
+      cfg.cornersDotOptions.color = '#128C7E';
+    }
+    return cfg;
+  }
+
+  function render() {
+    if (!window.QRCodeStyling) { setTimeout(render, 100); return; }
+
+    // vCard QR — render whenever it might be visible
+    if (currentMode === 'vcard' || currentMode === 'both') {
+      const config = buildVcardConfig();
+      if (!qrCodeVcard) {
+        qrVcardContainer.innerHTML = '';
+        qrCodeVcard = new QRCodeStyling(config);
+        qrCodeVcard.append(qrVcardContainer);
+      } else {
+        qrCodeVcard.update(config);
+      }
+    }
+
+    // WhatsApp QR — render whenever it might be visible
+    if (currentMode === 'whatsapp' || currentMode === 'both') {
+      const config = buildWhatsAppConfig();
+      if (!qrCodeWhatsapp) {
+        qrWaContainer.innerHTML = '';
+        qrCodeWhatsapp = new QRCodeStyling(config);
+        qrCodeWhatsapp.append(qrWaContainer);
+      } else {
+        qrCodeWhatsapp.update(config);
+      }
+    }
+  }
+
+  function updateMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll('.mode-tab').forEach(function(t) {
+      t.classList.toggle('active', t.dataset.mode === mode);
+    });
+    document.getElementById('preview-vcard').classList.toggle('hidden', mode === 'whatsapp');
+    document.getElementById('preview-whatsapp').classList.toggle('hidden', mode === 'vcard');
+    document.getElementById('whatsapp-section').classList.toggle('hidden', mode === 'vcard');
+    render();
+  }
+
+  function fileName(suffix) {
+    const fn = (document.getElementById('firstName').value + '_' + document.getElementById('lastName').value)
+      .trim().replace(/\s+/g, '_') || 'qr';
+    return fn + '_' + suffix;
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function() { t.classList.remove('show'); }, 1800);
+  }
+
+  // Wire up form inputs — any change triggers re-render
+  fields.forEach(function(f) {
+    document.getElementById(f).addEventListener('input', render);
+  });
+  document.getElementById('dotStyle').addEventListener('change', render);
+  document.getElementById('useLogo').addEventListener('change', render);
+
+  // Mode tabs
+  document.querySelectorAll('.mode-tab').forEach(function(t) {
+    t.addEventListener('click', function() { updateMode(t.dataset.mode); });
+  });
+
+  // Downloads — vCard
+  document.getElementById('downloadVcardPng').addEventListener('click', function() {
+    if (qrCodeVcard) qrCodeVcard.download({ name: fileName('vcard'), extension: 'png' });
+  });
+  document.getElementById('downloadVcardSvg').addEventListener('click', function() {
+    if (qrCodeVcard) qrCodeVcard.download({ name: fileName('vcard'), extension: 'svg' });
+  });
+  document.getElementById('downloadVcf').addEventListener('click', function() {
+    const blob = new Blob([buildVCard()], { type: 'text/vcard;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName('contact') + '.vcf';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+  });
+
+  // Downloads — WhatsApp
+  document.getElementById('downloadWaPng').addEventListener('click', function() {
+    if (qrCodeWhatsapp) qrCodeWhatsapp.download({ name: fileName('whatsapp'), extension: 'png' });
+  });
+  document.getElementById('downloadWaSvg').addEventListener('click', function() {
+    if (qrCodeWhatsapp) qrCodeWhatsapp.download({ name: fileName('whatsapp'), extension: 'svg' });
+  });
+
+  // Save / Load profile via localStorage
+  document.getElementById('saveProfile').addEventListener('click', function() {
+    const data = {};
+    fields.forEach(function(f) { data[f] = document.getElementById(f).value; });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    showToast('הפרטים נשמרו במכשיר זה');
+  });
+  document.getElementById('loadProfile').addEventListener('click', function() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) { showToast('לא נמצאו פרטים שמורים'); return; }
+    try {
+      const data = JSON.parse(raw);
+      fields.forEach(function(f) {
+        if (data[f] !== undefined) document.getElementById(f).value = data[f];
+      });
+      render();
+      showToast('הפרטים נטענו');
+    } catch (e) { showToast('שגיאה בטעינה'); }
+  });
+
+  // Auto-load profile on first open if it exists
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      const data = JSON.parse(saved);
+      fields.forEach(function(f) {
+        if (data[f]) document.getElementById(f).value = data[f];
+      });
+    } catch (e) {}
+  }
+
+  render();
+})();
+</script>
+
+</body>
+</html>
